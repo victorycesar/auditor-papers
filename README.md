@@ -59,7 +59,7 @@ Un ejemplo de configuración mínima de scripts es:
 {
   "type": "module",
   "scripts": {
-    "audit": "tsx src/cli.ts"
+    "auditar": "tsx src/cli.ts"
   }
 }
 ```
@@ -107,19 +107,19 @@ Cuando la ruta de entrada contiene directamente `paper.pdf` o `README.md`, se tr
 Para auditar un paper:
 
 ```bash
-pnpm audit -- ./papers/study-001
+pnpm auditar -- ./papers/study-001
 ```
 
 Para auditar una colección:
 
 ```bash
-pnpm audit -- ./papers
+pnpm auditar -- ./papers
 ```
 
 Para indicar una carpeta de salida diferente:
 
 ```bash
-pnpm audit -- ./papers --out ./reports
+pnpm auditar -- ./papers --out ./reports
 ```
 
 Si no se especifica `--out`, los reportes se guardan en `./out`.
