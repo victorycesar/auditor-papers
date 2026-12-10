@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { access, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { generateCollectionSummary } from "./auditor/collectionSummary.js";
@@ -19,7 +20,18 @@ async function exists(target: string): Promise<boolean> {
 
 async function resolvePaperFolders(inputPath: string): Promise<string[]> {
   const resolved = path.resolve(inputPath);
-  const info = await stat(resolved);
+
+  let info;
+  try {
+    info = await stat(resolved);
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException | undefined)?.code;
+    if (code === "ENOENT") {
+      throw new Error(`La ruta especificada no existe: ${resolved}`);
+    }
+    throw new Error(`No se pudo acceder a la ruta: ${resolved}`);
+  }
+
   if (!info.isDirectory()) {
     throw new Error(`La ruta no es un directorio: ${resolved}`);
   }
@@ -38,7 +50,9 @@ async function resolvePaperFolders(inputPath: string): Promise<string[]> {
     .sort();
 
   if (subdirs.length === 0) {
-    return [resolved];
+    throw new Error(
+      `No se encontró paper.pdf ni README.md en "${resolved}" ni subcarpetas de papers para auditar.`
+    );
   }
 
   return subdirs;
@@ -60,7 +74,7 @@ function parseCliArgs(argv: string[]): { targetPath: string; outDir: string } {
 
   if (!targetPath) {
     throw new Error(
-      "Uso: pnpm start -- <ruta-a-paper-o-coleccion> [--out ./out]"
+      "Uso: pnpm audit -- <ruta-a-paper-o-coleccion> [--out ./out]"
     );
   }
 
