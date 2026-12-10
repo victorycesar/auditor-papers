@@ -18,6 +18,7 @@ export const ExtractedPdfSchema = z.object({
 });
 
 export type PdfPage = z.infer<typeof PdfPageSchema>;
+export type ExtractedPdfPage = PdfPage;
 export type ExtractedPdf = z.infer<typeof ExtractedPdfSchema>;
 
 export async function extractPdfByPage(filePath: string): Promise<ExtractedPdf> {

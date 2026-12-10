@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { ExtractedPdf } from "../ingest/pdfExtractor.js";
 import { PaperFolderManifest } from "../ingest/folderReader.js";
 import { ReadTableFile } from "../ingest/tableReader.js";
@@ -9,6 +8,7 @@ import {
 } from "./dossierSchema.js";
 import { callOpenRouterStructured } from "./openrouterClient.js";
 import { verifyDossierCitations } from "./citationVerifier.js";
+import { selectRelevantPages } from "../ingest/pageSelector.js";
 
 export interface AuditPaperInput {
   manifest: PaperFolderManifest;
@@ -45,12 +45,13 @@ function buildEvidenceContext(input: AuditPaperInput): string {
       `\n--- ARCHIVO: paper.pdf (totalPages=${input.extractedPdf.totalPages}, hasAnyExtractableText=${input.extractedPdf.hasAnyExtractableText}) ---`,
     );
 
-    let budgetChars = 42000;
-    for (const page of input.extractedPdf.pages) {
-      if (!page.hasText || budgetChars <= 0) continue;
-      const snippet = page.text.slice(0, Math.min(3500, budgetChars));
-      budgetChars -= snippet.length;
-      parts.push(`[paper.pdf | Página ${page.pageNumber}]\n${snippet}`);
+    const selectedPages = selectRelevantPages(
+      input.extractedPdf.pages,
+      42000,
+      3500,
+    );
+    for (const page of selectedPages) {
+      parts.push(`[paper.pdf | Página ${page.pageNumber}]\n${page.snippet}`);
     }
   } else {
     parts.push(`\n--- ARCHIVO: paper.pdf ---\nNo presente en la carpeta.`);
