@@ -110,16 +110,10 @@ Para auditar un paper:
 pnpm auditar -- ./papers/study-001
 ```
 
-Para auditar una colección:
-
-```bash
-pnpm auditar -- ./papers
-```
-
 Para indicar una carpeta de salida diferente:
 
 ```bash
-pnpm auditar -- ./papers --out ./reports
+pnpm auditar -- ./papers/study-001 --out ./reports
 ```
 
 Si no se especifica `--out`, los reportes se guardan en `./out`.
