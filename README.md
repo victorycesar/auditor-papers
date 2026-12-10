@@ -350,3 +350,33 @@ src/
 │   └── markdownWriter.ts
 └── cli.ts
 ```
+
+---
+
+ Modelo utilizado, costos y tiempo de ejecución
+
+Modelo de inteligencia artificial
+
+El proyecto utiliza el modelo `meta/muse-ember-1.1:free`, accedido mediante la API de OpenRouter. Este modelo se encarga de analizar la información extraída de los artículos científicos, evaluar las afirmaciones y evidencias disponibles y generar los informes de auditoría.
+
+La integración utiliza respuestas estructuradas en formato JSON mediante un esquema definido, lo que permite validar los resultados y mantener una estructura consistente en los informes.
+
+Costos
+
+El acceso al modelo se realiza a través de OpenRouter y se utiliza la variante identificada como `free`. Por este motivo, el costo estimado de inferencia es de $0.00 USD, siempre que las solicitudes sean atendidas bajo las condiciones gratuitas del proveedor.
+
+Este cálculo no incluye otros posibles costos externos, como infraestructura, almacenamiento o desarrollo. El costo real puede verificarse en el historial de actividad de OpenRouter.
+
+Tiempo de ejecución
+
+Se realizaron cinco ejecuciones de prueba y se registraron los siguientes tiempos:
+
+- Ejecución 1: 47.43 segundos.
+- Ejecución 2: 48.10 segundos.
+- Ejecución 3: 56.24 segundos.
+- Ejecución 4: 52.79 segundos.
+- Ejecución 5: 89.27 segundos.
+
+Promedio de 58.77 segundos por ejecución
+
+El tiempo puede variar dependiendo de la cantidad de documentos, el volumen de información que se debe extraer y analizar, y la velocidad de respuesta de la API.
