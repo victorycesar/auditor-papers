@@ -8,6 +8,7 @@ import {
   PaperDossierSchema,
 } from "./dossierSchema.js";
 import { callOpenRouterStructured } from "./openrouterClient.js";
+import { verifyDossierCitations } from "./citationVerifier.js";
 
 export interface AuditPaperInput {
   manifest: PaperFolderManifest;
@@ -21,30 +22,6 @@ function trimToWords(text: string, maxWords: number): string {
   return words.slice(0, maxWords).join(" ");
 }
 
-function enforceCitationIntegrity(dossier: PaperDossier): PaperDossier {
-  const adjustedEvidence = dossier.evidenceCheck.map((item) => {
-    if (
-      (item.verdict === "Verified" || item.verdict === "Contradicted") &&
-      item.citations.length === 0
-    ) {
-      return {
-        ...item,
-        verdict: "Cannot be assessed" as const,
-        rationale: `${item.rationale} [Ajustado automáticamente: sin citas de respaldo en la evidencia proporcionada.]`,
-      };
-    }
-    return item;
-  });
-
-  const cleanSummary = trimToWords(dossier.summary, 150);
-
-  return PaperDossierSchema.parse({
-    ...dossier,
-    summary: cleanSummary,
-    evidenceCheck: adjustedEvidence,
-  });
-}
-
 function buildEvidenceContext(input: AuditPaperInput): string {
   const parts: string[] = [];
 
@@ -54,18 +31,18 @@ function buildEvidenceContext(input: AuditPaperInput): string {
       input.manifest.missingOptionalDirs.length > 0
         ? input.manifest.missingOptionalDirs.join(", ")
         : "ninguno"
-    }`
+    }`,
   );
 
   if (input.manifest.readmeContent) {
     parts.push(
-      `\n--- ARCHIVO: README.md ---\n${input.manifest.readmeContent.slice(0, 4000)}`
+      `\n--- ARCHIVO: README.md ---\n${input.manifest.readmeContent.slice(0, 4000)}`,
     );
   }
 
   if (input.extractedPdf) {
     parts.push(
-      `\n--- ARCHIVO: paper.pdf (totalPages=${input.extractedPdf.totalPages}, hasAnyExtractableText=${input.extractedPdf.hasAnyExtractableText}) ---`
+      `\n--- ARCHIVO: paper.pdf (totalPages=${input.extractedPdf.totalPages}, hasAnyExtractableText=${input.extractedPdf.hasAnyExtractableText}) ---`,
     );
 
     let budgetChars = 42000;
@@ -87,12 +64,10 @@ function buildEvidenceContext(input: AuditPaperInput): string {
     }
     for (const sheet of table.sheets) {
       parts.push(
-        `Hoja "${sheet.sheetName}" | columnas: [${sheet.columns.join(", ")}] | totalRows: ${sheet.totalRows} | truncada: ${sheet.truncated}`
+        `Hoja "${sheet.sheetName}" | columnas: [${sheet.columns.join(", ")}] | totalRows: ${sheet.totalRows} | truncada: ${sheet.truncated}`,
       );
       for (const row of sheet.sampleRows.slice(0, 25)) {
-        parts.push(
-          `Fila ${row.rowNumber}: ${JSON.stringify(row.values)}`
-        );
+        parts.push(`Fila ${row.rowNumber}: ${JSON.stringify(row.values)}`);
       }
     }
   }
@@ -100,11 +75,13 @@ function buildEvidenceContext(input: AuditPaperInput): string {
   return parts.join("\n");
 }
 
-export async function auditPaper(input: AuditPaperInput): Promise<PaperDossier> {
+export async function auditPaper(
+  input: AuditPaperInput,
+): Promise<PaperDossier> {
   const hasPdfText = Boolean(input.extractedPdf?.hasAnyExtractableText);
   const hasReadme = Boolean(input.manifest.readmeContent?.trim());
   const hasReadableTables = input.tables.some(
-    (t) => !t.parseError && t.sheets.length > 0
+    (t) => !t.parseError && t.sheets.length > 0,
   );
 
   if (!hasPdfText && !hasReadme && !hasReadableTables) {
@@ -190,7 +167,12 @@ export async function auditPaper(input: AuditPaperInput): Promise<PaperDossier> 
   const normalized: PaperDossier = {
     ...rawDossier,
     paperId: input.manifest.paperId,
+    summary: trimToWords(rawDossier.summary, 150),
   };
 
-  return enforceCitationIntegrity(normalized);
+  return verifyDossierCitations({
+    dossier: normalized,
+    manifest: input.manifest,
+    extractedPdf: input.extractedPdf,
+  });
 }
